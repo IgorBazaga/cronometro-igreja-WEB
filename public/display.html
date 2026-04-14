@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronômetro</title>
+<script src="/socket.io/socket.io.js"></script>
+
+<style>
+@font-face {
+  font-family: 'DS-Digital';
+  src: url('DS-DIGI.TTF') format('truetype');
+}
+
+:root{
+  --green:#57ff00;
+  --red:#ff1a1a;
+  --white:#f2f2f2;
+  --yellow:#e6dd1a;
+}
+
+body{
+  margin:0;
+  background:#000;
+  overflow:hidden;
+  font-family:Arial;
+  cursor:pointer;
+}
+
+.screen{
+  width:100vw;
+  height:100vh;
+  box-sizing:border-box;
+  padding:2vh 2vw;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+}
+
+.label{
+  color:var(--yellow);
+  font-size:1.4vw;
+  letter-spacing:0.08em;
+}
+
+.time{
+  font-family:'DS-Digital', monospace;
+  font-size:38vh;
+  line-height:0.82;
+  letter-spacing:0.01em;
+}
+
+.green{ color:var(--green); }
+
+.red{
+  color:var(--red);
+  margin-top:-1vh;
+}
+
+.clock{
+  font-family:'DS-Digital', monospace;
+  font-size:24vh;
+  line-height:0.85;
+  letter-spacing:0.015em;
+  color:var(--white);
+}
+
+.clock-only-wrap{
+  display:none;
+  width:100vw;
+  height:100vh;
+  padding:2vh 2vw;
+  box-sizing:border-box;
+  flex-direction:column;
+  justify-content:center;
+}
+
+.clock-only-label{
+  color:var(--yellow);
+  font-size:1.4vw;
+}
+
+.clock-only{
+  font-family:'DS-Digital', monospace;
+  font-size:38vh;
+  line-height:0.82;
+  color:var(--white);
+}
+
+.hidden{
+  display:none !important;
+}
+</style>
+</head>
+
+<body>
+
+<div id="screen" class="screen">
+  <div>
+    <div class="label">CRONOMETRO</div>
+    <div id="countdown" class="time green">00:05:00</div>
+    <div id="elapsed" class="time red">00:00:00</div>
+
+    <div class="label">HORA</div>
+    <div id="clock" class="clock">00:00:00</div>
+  </div>
+</div>
+
+<div id="clockOnlyWrap" class="clock-only-wrap">
+  <div class="clock-only-label">HORA</div>
+  <div id="clockOnly" class="clock-only">00:00:00</div>
+</div>
+
+<script>
+const socket = io();
+
+const screenEl = document.getElementById("screen");
+const clockOnlyWrapEl = document.getElementById("clockOnlyWrap");
+const countdownEl = document.getElementById("countdown");
+const elapsedEl = document.getElementById("elapsed");
+const clockEl = document.getElementById("clock");
+const clockOnlyEl = document.getElementById("clockOnly");
+
+let currentDisplayMode = "timer";
+
+function pad(n){
+  return String(n).padStart(2, "0");
+}
+
+function format(sec){
+  sec = Math.max(0, Number(sec) || 0);
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+function applyDisplayMode() {
+  if (currentDisplayMode === "clock") {
+    screenEl.classList.add("hidden");
+    clockOnlyWrapEl.style.display = "flex";
+  } else {
+    screenEl.classList.remove("hidden");
+    clockOnlyWrapEl.style.display = "none";
+  }
+}
+
+socket.on("timer:update", (state) => {
+  countdownEl.innerHTML = format(state.remaining);
+  elapsedEl.innerHTML = format(state.overtime || 0);
+  currentDisplayMode = state.displayMode || "timer";
+  applyDisplayMode();
+});
+
+function updateClock(){
+  const now = new Date();
+  const timeText = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  clockEl.innerHTML = timeText;
+  clockOnlyEl.innerHTML = timeText;
+}
+
+document.body.addEventListener("click", () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(()=>{});
+  }
+});
+
+setInterval(updateClock, 1000);
+updateClock();
+applyDisplayMode();
+</script>
+
+</body>
+</html>
